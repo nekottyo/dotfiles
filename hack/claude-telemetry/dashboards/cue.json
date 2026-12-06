@@ -1,0 +1,135 @@
+{
+  "uid": "cue",
+  "title": "Cue の稼働状況",
+  "tags": ["cue", "otel"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "refresh": "1m",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "annotations": {
+    "list": []
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "job",
+        "label": "ジョブ",
+        "type": "textbox",
+        "query": "cue",
+        "current": {
+          "text": "cue",
+          "value": "cue"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "直近 15 分の tick 到着",
+      "gridPos": {"x": 0, "y": 0, "w": 8, "h": 6},
+      "datasource": {"type": "prometheus", "uid": "mimir"},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "prometheus", "uid": "mimir"},
+          "expr": "absent_over_time(cue_tick_runs_total{job=${job:doublequote}}[15m]) or on() vector(0)",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {"text": "到着あり"},
+                "1": {"text": "到着なし"}
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "text", "value": null},
+              {"color": "red", "value": 1}
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "直近 15 分の異常",
+      "description": "tick は ok 以外、check は failed_* または aborted を表示する。同じ状態の複数回の発生は 1 行にまとめる。",
+      "gridPos": {"x": 8, "y": 0, "w": 16, "h": 6},
+      "datasource": {"type": "prometheus", "uid": "mimir"},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "prometheus", "uid": "mimir"},
+          "expr": "max by (event) (label_replace(present_over_time(cue_tick_runs_total{job=${job:doublequote},status!=\"ok\"}[15m]), \"event\", \"tick / $1\", \"status\", \"(.+)\") or label_join(present_over_time(cue_check_runs_total{job=${job:doublequote},outcome=~\"failed_.*|aborted\"}[15m]), \"event\", \" / \", \"check\", \"outcome\")) or on() label_replace(max(present_over_time(cue_tick_runs_total{job=${job:doublequote}}[15m])), \"event\", \"異常の記録なし\", \"__name__\", \".*\") or on() label_replace(vector(0), \"event\", \"tick 未着 / 判定不可\", \"__name__\", \".*\")",
+          "format": "table",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "sortBy": [{"displayName": "tick 状態 / check 結果", "desc": false}]
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {"Time": true, "Value": true},
+            "renameByName": {"event": "tick 状態 / check 結果"}
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "tick 所要時間",
+      "description": "直近 30 分の平均所要時間。累積値の差分から求めるため、同じ系列に 2 点以上の受信が必要。",
+      "gridPos": {"x": 0, "y": 6, "w": 24, "h": 9},
+      "datasource": {"type": "prometheus", "uid": "mimir"},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "prometheus", "uid": "mimir"},
+          "expr": "sum(rate(cue_tick_duration_seconds_sum{job=${job:doublequote}}[30m])) / (sum(rate(cue_tick_duration_seconds_count{job=${job:doublequote}}[30m])) > 0)",
+          "range": true,
+          "legendFormat": "30 分平均"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {"drawStyle": "line", "lineWidth": 2, "spanNulls": false}
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {"showLegend": true, "displayMode": "list", "placement": "bottom"}
+      }
+    }
+  ]
+}
