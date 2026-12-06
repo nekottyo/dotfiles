@@ -1,6 +1,6 @@
 # AI エージェント テレメトリ (Grafana LGTM Stack)
 
-Claude Code、Copilot CLI、Codex のメトリクスと、Headroom プロキシのメトリクスを
+Claude Code、Copilot CLI、Codex、Cue、Headroom プロキシのメトリクスを
 Grafana で可視化するためのローカル収集スタック。
 
 ## 構成
@@ -8,6 +8,7 @@ Grafana で可視化するためのローカル収集スタック。
 ```
 Claude Code ──── OTLP gRPC :4317 ────┐
 Copilot CLI ──── OTLP HTTP :4318 ────┤
+  Cue :9100 ───────── scrape ────────┤
                                      ▼
 Headroom :8787 ←── scrape ────── OTel Collector
                                      ├─→ Mimir  :9009  (メトリクス)
@@ -18,8 +19,7 @@ Headroom :8787 ←── scrape ────── OTel Collector
                                            Grafana :3000  (ダッシュボード)
 ```
 
-Claude Code と Copilot CLI は collector へ push するが、Headroom だけは向きが逆で collector が
-pull する。理由は後述の「Headroom メトリクス」を参照。
+Claude Code と Copilot CLI は collector へ push する。Headroom と Cue のタスク状態は collector が scrape する。
 
 ポートは全て `127.0.0.1` にのみ bind している。収集データには `user_email` / `organization_id` /
 `session_id` といった個人を識別できる属性が含まれ、かつ Grafana は認証なし (匿名 Admin) で開くため、
@@ -56,6 +56,44 @@ Codex 推定額と Codex API 換算は凡例で区別する。API 換算は現�
 Codex の結果イベントを CLI 別に数え、MCP の割合もそれぞれの件数から算出する。
 Codex の API 換算はコストの推移と消費速度でモデル別に表示する。モデル別コストの割合、
 呼び出し元・skill 別コストとセッションの turn 数・出力速度は Claude Code の収集データを表示する。
+
+## Cue のタスク状態を表示する
+
+macOS では LaunchAgent が Cue の SQLite DB を読み取り専用で開き、1 分ごとに
+`~/.local/share/claude-telemetry/textfile/cue.prom` を更新する。Muse と同じ集計を使うため、
+集計スクリプトは `~/.ghq/github.com/nekottyo-orgs/homelab` の checkout を参照する。
+別の場所に checkout している場合は `com.nekottyo.cue-metrics.plist` のスクリプトパスを合わせる。
+
+初回登録は `~/dotfiles` で実行する。
+
+```bash
+brew install node_exporter
+mkdir -p -m 700 ~/.local/share/claude-telemetry/textfile
+mkdir -p ~/Library/LaunchAgents
+for label in com.nekottyo.cue-metrics com.nekottyo.cue-node-exporter; do
+  install -m 644 "macos/cue-metrics/$label.plist" "$HOME/Library/LaunchAgents/$label.plist"
+  launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/$label.plist"
+done
+```
+
+既存の Collector に反映する場合は、まず稼働中の Compose ディレクトリから
+`configs/otel-collector.yaml` を退避する。次に、そのファイルに dotfiles の更新を取り込む。
+同じ Compose ディレクトリで `docker compose up -d --no-deps --force-recreate otel-collector` を実行する。
+Collector は Docker Desktop の `host.docker.internal:9100` 経由で Cue の gauge を Mimir に送る。
+インポート済みの [Cue ダッシュボード](http://localhost:3000/d/cue-muse) で確認できる。
+claim 済みタスクが 0 件の間は、担当者別の `cue_tasks_claimed_by` に系列が出ない。
+
+集計に失敗すると最後の値が残る。値が更新されないときは、次のコマンドで
+`cue.prom` の更新時刻と集計ジョブの直近の終了状態を確認する。
+
+```bash
+/usr/bin/stat -f '%Sm' ~/.local/share/claude-telemetry/textfile/cue.prom
+launchctl print "gui/$(id -u)/com.nekottyo.cue-metrics"
+```
+
+停止するときは 2 つの LaunchAgent を `launchctl bootout "gui/$(id -u)/<ラベル>"` で停止し、
+対応する `~/Library/LaunchAgents` の plist と `cue.prom` を削除する。
+Collector の設定も戻す場合は退避した設定を復元し、同じ Compose コマンドで Collector だけを再作成する。
 
 ## 停止
 

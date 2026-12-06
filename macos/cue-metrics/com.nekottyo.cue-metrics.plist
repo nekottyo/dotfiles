@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.nekottyo.cue-metrics</string>
+	<!-- launchd は $HOME を展開しないので sh -c 経由で解決する -->
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/sh</string>
+		<string>-c</string>
+		<string>CUE_DB_PATH="$HOME/Library/Application Support/decision-inbox/decisions.sqlite3" TEXTFILE_DIR="$HOME/.local/share/claude-telemetry/textfile" exec /usr/bin/python3 "$HOME/.ghq/github.com/nekottyo-orgs/homelab/metrics/collector/cue_collector.py"</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>StartInterval</key>
+	<integer>60</integer>
+</dict>
+</plist>
