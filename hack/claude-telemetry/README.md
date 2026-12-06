@@ -82,6 +82,14 @@ Collector は Docker Desktop の `host.docker.internal:9100` 経由で Cue の g
 インポート済みの [Cue ダッシュボード](http://localhost:3000/d/cue-muse) で確認できる。
 claim 済みタスクが 0 件の間は、担当者別の `cue_tasks_claimed_by` に系列が出ない。
 
+集計に失敗すると最後の値が残る。値が更新されないときは、次のコマンドで
+`cue.prom` の更新時刻と集計ジョブの直近の終了状態を確認する。
+
+```bash
+/usr/bin/stat -f '%Sm' ~/.local/share/claude-telemetry/textfile/cue.prom
+launchctl print "gui/$(id -u)/com.nekottyo.cue-metrics"
+```
+
 停止するときは 2 つの LaunchAgent を `launchctl bootout "gui/$(id -u)/<ラベル>"` で停止し、
 対応する `~/Library/LaunchAgents` の plist と `cue.prom` を削除する。
 Collector の設定も戻す場合は退避した設定を復元し、同じ Compose コマンドで Collector だけを再作成する。
