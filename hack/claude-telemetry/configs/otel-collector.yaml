@@ -27,6 +27,10 @@ processors:
   memory_limiter:
     check_interval: 1s
     limit_mib: 512
+  # Cue の送信間隔は 5 分。tick の遅れで累積値が途切れないようにする。
+  deltatocumulative:
+    max_stale: 30m
+
   # バッチ送信でパフォーマンスを向上させる
   batch:
     timeout: 5s
@@ -58,7 +62,7 @@ service:
   pipelines:
     metrics:
       receivers: [otlp, prometheus/headroom]
-      processors: [memory_limiter, batch]
+      processors: [memory_limiter, deltatocumulative, batch]
       exporters: [prometheusremotewrite]
     traces:
       receivers: [otlp]
