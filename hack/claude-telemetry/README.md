@@ -76,8 +76,9 @@ for label in com.nekottyo.cue-metrics com.nekottyo.cue-node-exporter; do
 done
 ```
 
-既存の Collector に反映する場合は、稼働中の設定を退避したうえで、いつも使っている
-Compose ディレクトリで `docker compose up -d --no-deps --force-recreate otel-collector` を実行する。
+既存の Collector に反映する場合は、まず稼働中の Compose ディレクトリから
+`configs/otel-collector.yaml` を退避する。次に、そのファイルに dotfiles の更新を取り込む。
+同じ Compose ディレクトリで `docker compose up -d --no-deps --force-recreate otel-collector` を実行する。
 Collector は Docker Desktop の `host.docker.internal:9100` 経由で Cue の gauge を Mimir に送る。
 インポート済みの [Cue ダッシュボード](http://localhost:3000/d/cue-muse) で確認できる。
 claim 済みタスクが 0 件の間は、担当者別の `cue_tasks_claimed_by` に系列が出ない。
