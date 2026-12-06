@@ -39,7 +39,7 @@
         {
           "refId": "A",
           "datasource": {"type": "prometheus", "uid": "mimir"},
-          "expr": "absent_over_time(cue_tick_runs_total{job=${job:doublequote}}[15m]) or vector(0)",
+          "expr": "absent_over_time(cue_tick_runs_total{job=${job:doublequote}}[15m]) or on() vector(0)",
           "instant": true,
           "range": false
         }
