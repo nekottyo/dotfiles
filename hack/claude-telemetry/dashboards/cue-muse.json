@@ -69,7 +69,7 @@
       ],
       "title": "タスク件数 (check / lane 別)",
       "type": "timeseries",
-      "description": "check ごと・lane ごとの件数。lane: todo=未着手 / doing=処理中 / done=完了 / human_action=人の作業待ち / human_decision=人の判断待ち / worker=worker 担当。check=none は check に紐付かないタスク。",
+      "description": "check ごと・lane ごとの件数。lane: todo=未着手 / doing=着手済み / done=完了 / human_action=人の操作待ち / human_decision=人の判断待ち / worker=worker 作業中。check=none は check に紐付かないタスク。",
       "transformations": [
         {
           "id": "renameByRegex",
@@ -82,7 +82,7 @@
           "id": "renameByRegex",
           "options": {
             "regex": "^(.*) / doing \\((.*)\\)$",
-            "renamePattern": "$1 / 処理中 ($2)"
+            "renamePattern": "$1 / 着手済み ($2)"
           }
         },
         {
@@ -96,7 +96,7 @@
           "id": "renameByRegex",
           "options": {
             "regex": "^(.*) / human_action \\((.*)\\)$",
-            "renamePattern": "$1 / 人の作業待ち ($2)"
+            "renamePattern": "$1 / 人の操作待ち ($2)"
           }
         },
         {
@@ -110,7 +110,7 @@
           "id": "renameByRegex",
           "options": {
             "regex": "^(.*) / worker \\((.*)\\)$",
-            "renamePattern": "$1 / worker 担当 ($2)"
+            "renamePattern": "$1 / worker 作業中 ($2)"
           }
         }
       ]
