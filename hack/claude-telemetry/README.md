@@ -34,7 +34,7 @@ docker compose up -d
 Grafana: http://localhost:3000 (認証なし)
 
 ダッシュボードは `dashboards/` から自動プロビジョニングされるので、インポート操作は不要。
-フォルダ `AI Agents` に 2 枚入る。
+フォルダ `AI Agents` に 4 枚入る (Cue 系の `cue` と `cue-muse` は下の Cue の節を参照)。
 
 - **AI エージェント テレメトリ** — Claude Code、Copilot CLI、Codex。上部の `Agent` は既定で `All`
   で、対象の CLI を絞り込める。Codex の 5h / 7d は statusline が送る消費率を表示する
@@ -81,7 +81,7 @@ done
 `configs/otel-collector.yaml` を退避する。次に、そのファイルに dotfiles の更新を取り込む。
 同じ Compose ディレクトリで `docker compose up -d --no-deps --force-recreate otel-collector` を実行する。
 Collector は node_exporter (`127.0.0.1:9100`) を scrape しない。Cue の gauge (job=cue) は Cue 本体が OTLP で Collector (:4317 / :4318) へ送る。上の textfile と node_exporter は Collector から読まれていない。
-インポート済みの [Cue ダッシュボード](http://localhost:3000/d/cue-muse) で確認できる。
+自動プロビジョニングされる [Cue ダッシュボード](http://localhost:3000/d/cue-muse) で確認できる。
 claim 済みタスクが 0 件の間は、担当者別の `cue_tasks_claimed_by` に系列が出ない。
 
 集計に失敗すると最後の値が残る。値が更新されないときは、次のコマンドで
