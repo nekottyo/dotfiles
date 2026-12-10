@@ -58,6 +58,8 @@ Codex の API 換算はコストの推移と消費速度でモデル別に表示
 
 ## Cue のタスク状態を表示する
 
+注意: 以下の textfile と node_exporter の経路は、Collector が読まなくなった。homelab の `cue_collector.py` も削除済みで、`com.nekottyo.cue-metrics` は新規に登録しても動かない。手順は現状の記録として残している。撤去は別 PR で行う。
+
 macOS では LaunchAgent が Cue の SQLite DB を読み取り専用で開き、1 分ごとに
 `~/.local/share/claude-telemetry/textfile/cue.prom` を更新する。Muse と同じ集計を使うため、
 集計スクリプトは `~/.ghq/github.com/nekottyo-orgs/homelab` の checkout を参照する。
