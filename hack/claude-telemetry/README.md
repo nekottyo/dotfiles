@@ -8,7 +8,6 @@ Grafana で可視化するためのローカル収集スタック。
 ```
 Claude Code ──── OTLP gRPC :4317 ────┐
 Copilot CLI ──── OTLP HTTP :4318 ────┤
-  Cue :9100 ───────── scrape ────────┤
                                      ▼
 Headroom :8787 ←── scrape ────── OTel Collector
                                      ├─→ Mimir  :9009  (メトリクス)
@@ -19,7 +18,7 @@ Headroom :8787 ←── scrape ────── OTel Collector
                                            Grafana :3000  (ダッシュボード)
 ```
 
-Claude Code と Copilot CLI は collector へ push する。Headroom と Cue のタスク状態は collector が scrape する。
+Claude Code と Copilot CLI は collector へ push する。Headroom は collector が scrape する。
 
 ポートは全て `127.0.0.1` にのみ bind している。収集データには `user_email` / `organization_id` /
 `session_id` といった個人を識別できる属性が含まれ、かつ Grafana は認証なし (匿名 Admin) で開くため、
@@ -59,6 +58,8 @@ Codex の API 換算はコストの推移と消費速度でモデル別に表示
 
 ## Cue のタスク状態を表示する
 
+注意: 以下の textfile と node_exporter の経路は、Collector が読まなくなった。homelab の `cue_collector.py` も削除済みで、`com.nekottyo.cue-metrics` は新規に登録しても動かない。手順は現状の記録として残している。撤去は別 PR で行う。
+
 macOS では LaunchAgent が Cue の SQLite DB を読み取り専用で開き、1 分ごとに
 `~/.local/share/claude-telemetry/textfile/cue.prom` を更新する。Muse と同じ集計を使うため、
 集計スクリプトは `~/.ghq/github.com/nekottyo-orgs/homelab` の checkout を参照する。
@@ -79,7 +80,7 @@ done
 既存の Collector に反映する場合は、まず稼働中の Compose ディレクトリから
 `configs/otel-collector.yaml` を退避する。次に、そのファイルに dotfiles の更新を取り込む。
 同じ Compose ディレクトリで `docker compose up -d --no-deps --force-recreate otel-collector` を実行する。
-Collector は Docker Desktop の `host.docker.internal:9100` 経由で Cue の gauge を Mimir に送る。
+Collector は node_exporter (`127.0.0.1:9100`) を scrape しない。Cue の gauge (job=cue) は Cue 本体が OTLP で Collector (:4317 / :4318) へ送る。上の textfile と node_exporter は Collector から読まれていない。
 インポート済みの [Cue ダッシュボード](http://localhost:3000/d/cue-muse) で確認できる。
 claim 済みタスクが 0 件の間は、担当者別の `cue_tasks_claimed_by` に系列が出ない。
 
