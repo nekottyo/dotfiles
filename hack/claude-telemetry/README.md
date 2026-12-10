@@ -78,7 +78,7 @@ done
 既存の Collector に反映する場合は、まず稼働中の Compose ディレクトリから
 `configs/otel-collector.yaml` を退避する。次に、そのファイルに dotfiles の更新を取り込む。
 同じ Compose ディレクトリで `docker compose up -d --no-deps --force-recreate otel-collector` を実行する。
-Collector は node_exporter (`127.0.0.1:9100`) を scrape しない。Cue の gauge (job=cue) は別経路で Mimir に届く。
+Collector は node_exporter (`127.0.0.1:9100`) を scrape しない。Cue の gauge (job=cue) は Cue 本体が OTLP で Collector (:4317 / :4318) へ送る。上の textfile と node_exporter は Collector から読まれていない。
 インポート済みの [Cue ダッシュボード](http://localhost:3000/d/cue-muse) で確認できる。
 claim 済みタスクが 0 件の間は、担当者別の `cue_tasks_claimed_by` に系列が出ない。
 

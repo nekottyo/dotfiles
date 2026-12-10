@@ -1,6 +1,6 @@
 # OTel Collector 設定
 # Claude Code から OTLP で受け取り、Loki / Tempo / Mimir へ転送する
-# Headroom は scrape で取り込む。Cue の gauge (job=cue) は別経路で届くため scrape しない
+# Headroom は scrape で取り込む。Cue の gauge (job=cue) は Cue 本体の OTLP push で届くため scrape しない
 
 receivers:
   otlp:
