@@ -1,6 +1,6 @@
 # OTel Collector 設定
 # Claude Code から OTLP で受け取り、Loki / Tempo / Mimir へ転送する
-# Headroom と Cue のタスク状態は scrape で取り込む
+# Headroom は scrape で取り込む。Cue の gauge (job=cue) は別経路で届くため scrape しない
 
 receivers:
   otlp:
@@ -21,18 +21,6 @@ receivers:
           metrics_path: /metrics
           static_configs:
             - targets: ["host.docker.internal:8787"]
-
-  prometheus/cue:
-    config:
-      scrape_configs:
-        - job_name: cue-node-exporter
-          scrape_interval: 60s
-          static_configs:
-            - targets: ["host.docker.internal:9100"]
-          metric_relabel_configs:
-            - source_labels: [__name__]
-              regex: "cue_.*"
-              action: keep
 
 processors:
   # メモリ使用量を制限する
@@ -73,7 +61,7 @@ exporters:
 service:
   pipelines:
     metrics:
-      receivers: [otlp, prometheus/headroom, prometheus/cue]
+      receivers: [otlp, prometheus/headroom]
       processors: [memory_limiter, deltatocumulative, batch]
       exporters: [prometheusremotewrite]
     traces:
